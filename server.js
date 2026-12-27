@@ -144,17 +144,72 @@ function writeLocalStore(data) {
   fs.renameSync(tmpPath, STORE_PATH);
 }
 
+let cachedSettingsState = null;
+let cachedSettingsAt = 0;
+const SETTINGS_CACHE_TTL_MS = 10000;
+
+async function readSettingsOnly() {
+  if (!USE_SUPABASE) {
+    const local = readLocalStore();
+    return { settings: local.settings, template: local.template };
+  }
+
+  const now = Date.now();
+  if (cachedSettingsState && now - cachedSettingsAt < SETTINGS_CACHE_TTL_MS) {
+    return cachedSettingsState;
+  }
+
+  const { data: settingsRow, error } = await supabase
+    .from('portal_settings')
+    .select('settings, template')
+    .eq('id', 'default')
+    .maybeSingle();
+  if (error) throw error;
+
+  if (!settingsRow) {
+    const full = await readStore();
+    return { settings: full.settings, template: full.template };
+  }
+
+  cachedSettingsState = {
+    settings: { ...DEFAULT_STORE.settings, ...(settingsRow.settings || {}) },
+    template: settingsRow.template || undefined
+  };
+  cachedSettingsAt = now;
+  return cachedSettingsState;
+}
+
+async function findDocumentById(docId) {
+  const cleanId = String(docId || '').trim().toUpperCase();
+  if (!cleanId) return null;
+  if (!USE_SUPABASE) {
+    const local = readLocalStore();
+    return local.documents.find((d) => d.id.toUpperCase() === cleanId) || null;
+  }
+
+  const { data, error } = await supabase
+    .from('documents')
+    .select('data')
+    .ilike('id', cleanId)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? data.data : null;
+}
+
 async function readStore() {
   if (!USE_SUPABASE) {
     return readLocalStore();
   }
 
-  const { data: settingsRow, error: sErr } = await supabase
-    .from('portal_settings')
-    .select('settings, template')
-    .eq('id', 'default')
-    .maybeSingle();
+  const [
+    { data: settingsRow, error: sErr },
+    { data: docRows, error: dErr }
+  ] = await Promise.all([
+    supabase.from('portal_settings').select('settings, template').eq('id', 'default').maybeSingle(),
+    supabase.from('documents').select('data').order('created_at', { ascending: false })
+  ]);
   if (sErr) throw sErr;
+  if (dErr) throw dErr;
 
   if (!settingsRow) {
     const seed = JSON.parse(JSON.stringify(DEFAULT_STORE));
@@ -174,23 +229,26 @@ async function readStore() {
         }))
       );
     }
+    cachedSettingsState = { settings: seed.settings, template: undefined };
+    cachedSettingsAt = Date.now();
     return seed;
   }
 
-  const { data: docRows, error: dErr } = await supabase
-    .from('documents')
-    .select('data')
-    .order('created_at', { ascending: false });
-  if (dErr) throw dErr;
+  const settings = { ...DEFAULT_STORE.settings, ...(settingsRow.settings || {}) };
+  const template = settingsRow.template || undefined;
+  cachedSettingsState = { settings, template };
+  cachedSettingsAt = Date.now();
 
   return {
-    settings: { ...DEFAULT_STORE.settings, ...(settingsRow.settings || {}) },
-    template: settingsRow.template || undefined,
+    settings,
+    template,
     documents: (docRows || []).map((r) => r.data)
   };
 }
 
 async function saveSettingsAndTemplate(store) {
+  cachedSettingsState = null;
+  cachedSettingsAt = 0;
   if (!USE_SUPABASE) {
     writeLocalStore(store);
     return;
@@ -395,8 +453,7 @@ function formatPublicDoc(doc) {
 app.get('/api/verify/:id', async (req, res) => {
   try {
     const docId = decodeURIComponent(req.params.id).trim().toUpperCase();
-    const store = await readStore();
-    const doc = store.documents.find((d) => d.id.toUpperCase() === docId);
+    const [store, doc] = await Promise.all([readSettingsOnly(), findDocumentById(docId)]);
 
   if (!doc) {
     return res.status(404).json({
@@ -439,8 +496,7 @@ app.get('/api/verify/:id', async (req, res) => {
 app.get('/api/verify/:id/download', async (req, res) => {
   try {
     const docId = decodeURIComponent(req.params.id).trim().toUpperCase();
-    const store = await readStore();
-    const doc = store.documents.find((d) => d.id.toUpperCase() === docId);
+    const [store, doc] = await Promise.all([readSettingsOnly(), findDocumentById(docId)]);
 
     if (!doc) {
       return res.status(404).json({ error: 'Document not found' });
@@ -471,7 +527,8 @@ app.get('/api/verify/:id/download', async (req, res) => {
 // Public: Basic company info for landing page
 app.get('/api/public/info', async (req, res) => {
   try {
-    const store = await readStore();
+    const store = await readSettingsOnly();
+    res.setHeader('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
     res.json({
       companyName: store.settings.companyName,
       companyTagline: store.settings.companyTagline,
@@ -558,7 +615,7 @@ async function generateStyledQrBuffer(verifyUrl, qrDesign = {}) {
 app.get('/api/qr/:id', async (req, res) => {
   try {
     const docId = decodeURIComponent(req.params.id).trim();
-    const store = await readStore();
+    const store = await readSettingsOnly();
     const baseUrl = getBaseUrl(req, store.settings);
     const verifyUrl = `${baseUrl}/verify/${encodeURIComponent(docId)}`;
 
@@ -566,6 +623,8 @@ app.get('/api/qr/:id', async (req, res) => {
     res.setHeader('Content-Type', 'image/png');
     if (req.query.download === '1') {
       res.setHeader('Content-Disposition', `attachment; filename="QR-${docId}.png"`);
+    } else {
+      res.setHeader('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
     }
     res.send(buffer);
   } catch (err) {
@@ -576,7 +635,7 @@ app.get('/api/qr/:id', async (req, res) => {
 // Admin: Live preview of custom QR design
 app.post('/api/admin/qr-preview', requireAdmin, async (req, res) => {
   try {
-    const store = await readStore();
+    const store = await readSettingsOnly();
     const baseUrl = getBaseUrl(req, store.settings);
     const verifyUrl = `${baseUrl}/verify/PREVIEW-001`;
     const buffer = await generateStyledQrBuffer(verifyUrl, req.body?.qrDesign || {});
