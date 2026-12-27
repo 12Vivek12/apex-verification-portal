@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verification Details</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: #e9eef5;
+      color: #0f294a;
+      min-height: 100vh;
+    }
+
+    .page-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: #e9eef5;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Dark Navy Top Header */
+    .navy-header {
+      background: #0a2a57;
+      color: #ffffff;
+      padding: 16px 18px 20px;
+    }
+
+    .navy-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      margin-bottom: 18px;
+    }
+
+    .back-btn {
+      position: absolute;
+      left: 0;
+      color: #ffffff;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+    }
+
+    .back-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .header-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .authority-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .logo-box {
+      width: 62px;
+      height: 62px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .org-name {
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .org-sub {
+      font-size: 13.5px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .authority-desc {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #dbe4f0;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding-top: 12px;
+    }
+
+    /* Main Sheet */
+    .sheet-body {
+      background: #e9eef5;
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      margin-top: -10px;
+      padding: 0 14px 32px;
+      flex: 1;
+    }
+
+    .status-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: -24px;
+      margin-bottom: 14px;
+    }
+
+    .status-circle {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      border: 3px solid #e9eef5;
+    }
+
+    .status-circle.valid {
+      background: #14881e;
+    }
+
+    .status-circle.invalid {
+      background: #dc2626;
+    }
+
+    .status-word {
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+    .status-word.valid {
+      color: #14881e;
+    }
+
+    .status-word.invalid {
+      color: #dc2626;
+    }
+
+    .section-heading {
+      text-align: center;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #0b2b59;
+      margin-top: 10px;
+      margin-bottom: 12px;
+    }
+
+    /* White Detail Cards */
+    .detail-card {
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .detail-row {
+      padding: 13px 16px;
+      text-align: center;
+      border-bottom: 1px solid #eef2f6;
+    }
+
+    .detail-row:last-child {
+      border-bottom: none;
+    }
+
+    .row-label {
+      font-size: 12.5px;
+      color: #6b7280;
+      margin-bottom: 4px;
+    }
+
+    .row-value {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0b2b59;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .row-value-inline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .row-value-ar {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0b2b59;
+      direction: rtl;
+      margin-top: 2px;
+    }
+
+    .download-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 18px;
+    }
+
+    .btn-download {
+      background: #128be6;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 48px;
+      min-width: 210px;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(18, 139, 230, 0.28);
+      text-decoration: none;
+      text-align: center;
+    }
+
+    .btn-download:hover {
+      background: #0e78c8;
+    }
+
+    .loading-box {
+      text-align: center;
+      padding: 48px 20px;
+      color: #64748b;
+      font-size: 14px;
+    }
+
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body, .page-shell, .sheet-body {
+        background: #ffffff;
+      }
+      .page-shell {
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="navy-header">
+      <div class="navy-topbar">
+        <a href="/" class="back-btn no-print" aria-label="Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5" />
+            <path d="m12 19-7-7 7-7" />
+          </svg>
+        </a>
+        <div class="header-title" id="pageTitleText">Verification Details</div>
+      </div>
+
+      <div class="authority-brand">
+        <div class="logo-box" id="logoBox">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="org-name" id="orgName">Official Authority</div>
+          <div class="org-sub" id="orgSub">Verification Portal</div>
+        </div>
+      </div>
+
+      <div class="authority-desc" id="authorityDesc">
+        The official authority to verify the digital documents.
+      </div>
+    </header>
+
+    <main class="sheet-body" id="sheetBody">
+      <div class="loading-box">Checking document verification record...</div>
+    </main>
+  </div>
+
+  <script>
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderRow(label, val, valAr, mode = 'stacked') {
+      if (!val && !valAr) return '';
+      if (mode === 'inline' && val && valAr) {
+        return `
+          <div class="detail-row">
+            <div class="row-label">${esc(label)}</div>
+            <div class="row-value row-value-inline">
+              <span>${esc(val)}</span>
+              <span dir="rtl">${esc(valAr)}</span>
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div class="detail-row">
+          <div class="row-label">${esc(label)}</div>
+          ${val ? `<div class="row-value">${esc(val)}</div>` : ''}
+          ${valAr ? `<div class="row-value-ar">${esc(valAr)}</div>` : ''}
+        </div>
+      `;
+    }
+
+    const parts = window.location.pathname.split('/').filter(Boolean);
+    const docId =
+      parts.length >= 2
+        ? decodeURIComponent(parts.slice(1).join('/'))
+        : new URLSearchParams(window.location.search).get('id');
+
+    if (!docId) {
+      window.location.href = '/';
+    } else {
+      fetch('/api/verify/' + encodeURIComponent(docId))
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.company) {
+            if (data.company.pageTitle) {
+              document.title = data.company.pageTitle;
+              document.getElementById('pageTitleText').textContent = data.company.pageTitle;
+            }
+            if (data.company.name) document.getElementById('orgName').textContent = data.company.name;
+            if (data.company.tagline) document.getElementById('orgSub').textContent = data.company.tagline;
+            if (data.company.authorityText) document.getElementById('authorityDesc').textContent = data.company.authorityText;
+            if (data.company.logo) {
+              document.getElementById('logoBox').innerHTML = `<img src="${esc(data.company.logo)}" alt="Logo" />`;
+            }
+          }
+
+          const sheet = document.getElementById('sheetBody');
+
+          if (!data.found) {
+            sheet.innerHTML = `
+              <div class="status-hero">
+                <div class="status-circle invalid">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+                  </svg>
+                </div>
+                <div class="status-word invalid">Not Found</div>
+              </div>
+              <div class="detail-card">
+                <div class="detail-row">
+                  <div class="row-label">Document ID</div>
+                  <div class="row-value">${esc(data.queriedId || docId)}</div>
+                </div>
+                <div class="detail-row">
+                  <div class="row-label">Status</div>
+                  <div class="row-value" style="color:#dc2626;">No official record found</div>
+                </div>
+              </div>
+              <div class="download-wrap no-print">
+                <a href="/" class="btn-download">Search Another</a>
+              </div>
+            `;
+            return;
+          }
+
+          const doc = data.document;
+          const isValid = data.verified;
+
+          const topCardRows = [
+            renderRow('Status', isValid ? (doc.statusEn || 'Valid document') : 'Revoked / Invalid', doc.statusAr || ''),
+            renderRow('Document type', doc.type, doc.typeAr, 'inline'),
+            renderRow('Document Version', doc.documentVersion || '2.0', '')
+          ].join('');
+
+          const detailRows = [
+            renderRow('Visa', doc.visaNumber || doc.id, ''),
+            renderRow('Period Of Stay', doc.periodOfStay, ''),
+            renderRow('Visa issue', doc.visaIssue, ''),
+            renderRow('Sponsor', doc.sponsor, ''),
+            renderRow('Passport expiry date', doc.passportExpiryDate, ''),
+            renderRow('Passport issue date', doc.passportIssueDate, ''),
+            renderRow('Passport type', doc.passportType, doc.passportTypeAr, 'inline'),
+            renderRow('Passport number', doc.passportNumber, ''),
+            renderRow('Expiry date resident', doc.expiryDateResident, ''),
+            renderRow('Birth date', doc.birthDate, ''),
+            renderRow('Gender', doc.gender, doc.genderAr, 'inline'),
+            renderRow('Name', doc.candidateName, doc.candidateNameAr),
+            renderRow('Nationality', doc.nationality, doc.nationalityAr, 'inline'),
+            renderRow('Reference', doc.reference, ''),
+            renderRow('Expiry date', doc.validUntil, ''),
+            renderRow('Issue date', doc.issueDate, ''),
+            renderRow('Visa', doc.visaType, doc.visaTypeAr),
+            renderRow('Occupation', doc.designation, doc.designationAr),
+            renderRow('Embassy approval status', doc.embassyStatus, ''),
+            renderRow('Department', doc.department, ''),
+            renderRow('Remarks', doc.remarks, '')
+          ];
+
+          if (Array.isArray(doc.extraFields)) {
+            doc.extraFields.forEach((ef) => {
+              detailRows.push(renderRow(ef.label, ef.value, ef.valueAr));
+            });
+          }
+
+          const btnText = (data.company && data.company.downloadBtnText) || 'Download';
+
+          sheet.innerHTML = `
+            <div class="status-hero">
+              <div class="status-circle ${isValid ? 'valid' : 'invalid'}">
+                ${
+                  isValid
+                    ? '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+                    : '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
+                }
+              </div>
+              <div class="status-word ${isValid ? 'valid' : 'invalid'}">${isValid ? 'Valid' : 'Invalid'}</div>
+              <div class="section-heading">Document Details</div>
+            </div>
+
+            <div class="detail-card">
+              ${topCardRows}
+            </div>
+
+            <div class="detail-card">
+              ${detailRows.join('')}
+            </div>
+
+            <div class="download-wrap no-print">
+              <a href="/api/verify/${encodeURIComponent(doc.id)}/download" class="btn-download" download>${esc(btnText)}</a>
+            </div>
+          `;
+        })
+        .catch(() => {
+          document.getElementById('sheetBody').innerHTML =
+            '<div class="loading-box" style="color:#dc2626;">Failed to load verification details.</div>';
+        });
+    }
+  </script>
+</body>
+</html>

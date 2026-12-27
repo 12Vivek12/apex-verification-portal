@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — Document QR Registry</title>
+  <meta name="description" content="Admin dashboard to register official documents and generate verification QR codes." />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title" id="headerCompanyName">Document Registry</div>
+          <div class="brand-sub">Admin Control Panel</div>
+        </div>
+      </a>
+      <div class="nav-actions">
+        <a href="/" class="btn btn-secondary btn-sm">Public Verify Page</a>
+        <button id="qrDesignBtn" class="btn btn-verified btn-sm" style="display:none;">Custom QR Design</button>
+        <button id="templateModalBtn" class="btn btn-secondary btn-sm" style="display:none;">PDF Template Generator</button>
+        <button id="settingsBtn" class="btn btn-primary btn-sm" style="display:none;">Customize Logo & Portal</button>
+        <button id="logoutBtn" class="btn btn-ghost btn-sm" style="display:none;">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Login Gate -->
+  <main id="loginSection" class="container-narrow">
+    <div class="card card-elevated">
+      <div class="card-header">
+        <div>
+          <h1 style="font-size: 20px;">Admin Login</h1>
+          <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
+            Apne documents add karne aur QR code download karne ke liye PIN daalein.
+          </p>
+        </div>
+      </div>
+      <div class="card-body">
+        <form id="loginForm" class="form-grid" style="grid-template-columns: 1fr;">
+          <div class="form-group">
+            <label for="pinInput">Admin PIN</label>
+            <input type="password" id="pinInput" placeholder="Enter Admin PIN (Default: 1234)" required autofocus />
+          </div>
+          <div id="loginError" style="color: var(--danger); font-size: 13px; display: none;"></div>
+          <button type="submit" class="btn btn-primary" style="width: 100%;">Unlock Admin Panel</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- Main Admin Dashboard -->
+  <main id="dashboardSection" class="container" style="display: none;">
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Total Registered Documents</div>
+        <div class="stat-value" id="statTotal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active / Valid</div>
+        <div class="stat-value" style="color: var(--verified);" id="statActive">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Revoked / Cancelled</div>
+        <div class="stat-value" style="color: var(--danger);" id="statRevoked">0</div>
+      </div>
+    </div>
+
+    <div class="admin-grid" style="grid-template-columns: 440px 1fr;">
+      <!-- Left: Add / Edit Document Form -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 id="formTitle" style="font-size: 17px;">Add New Document</h2>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+              English aur Arabic details bharein, QR code turant banega
+            </p>
+          </div>
+          <button id="cancelEditBtn" class="btn btn-ghost btn-sm" style="display:none;">Cancel</button>
+        </div>
+        <div class="card-body">
+          <form id="docForm" class="form-grid">
+            <div class="form-group">
+              <label for="docType">Document Type *</label>
+              <input type="text" id="docType" list="docTypeList" value="Offer Letter" required />
+              <datalist id="docTypeList">
+                <option value="Offer Letter">
+                <option value="eVISA">
+                <option value="Employee ID Card">
+                <option value="Appointment Letter">
+                <option value="Experience Letter">
+              </datalist>
+            </div>
+
+            <div class="form-group">
+              <label for="docTypeAr">Document Type (Arabic)</label>
+              <input type="text" id="docTypeAr" dir="rtl" placeholder="تأشيرة إلكترونية / خطاب عرض" />
+            </div>
+
+            <div class="form-group">
+              <label for="docId">Document / Visa ID</label>
+              <input type="text" id="docId" class="mono" placeholder="Auto or e.g. 290641606" />
+            </div>
+
+            <div class="form-group">
+              <label for="documentVersion">Document Version</label>
+              <input type="text" id="documentVersion" value="2.0" placeholder="2.0" />
+            </div>
+
+            <div class="form-group">
+              <label for="docStatus">Status</label>
+              <select id="docStatus">
+                <option value="active">Active / Valid</option>
+                <option value="revoked">Revoked / Cancelled</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="statusAr">Status (Arabic)</label>
+              <input type="text" id="statusAr" dir="rtl" value="الوثيقة صالحة" />
+            </div>
+
+            <div class="form-group">
+              <label for="candidateName">Name (English) *</label>
+              <input type="text" id="candidateName" placeholder="e.g. VIVEK KUMAR SINGH" required />
+            </div>
+
+            <div class="form-group">
+              <label for="candidateNameAr">Name (Arabic)</label>
+              <input type="text" id="candidateNameAr" dir="rtl" placeholder="فيفيك كومار سنغ" />
+            </div>
+
+            <div class="form-group">
+              <label for="designation">Occupation / Role *</label>
+              <input type="text" id="designation" placeholder="e.g. DRIVER" required />
+            </div>
+
+            <div class="form-group">
+              <label for="designationAr">Occupation (Arabic)</label>
+              <input type="text" id="designationAr" dir="rtl" placeholder="سائق/دراجة نارية" />
+            </div>
+
+            <div class="form-group">
+              <label for="nationality">Nationality</label>
+              <input type="text" id="nationality" placeholder="e.g. INDIA" />
+            </div>
+
+            <div class="form-group">
+              <label for="nationalityAr">Nationality (Arabic)</label>
+              <input type="text" id="nationalityAr" dir="rtl" placeholder="الهند" />
+            </div>
+
+            <div class="form-group">
+              <label for="gender">Gender</label>
+              <input type="text" id="gender" placeholder="Male / Female" />
+            </div>
+
+            <div class="form-group">
+              <label for="genderAr">Gender (Arabic)</label>
+              <input type="text" id="genderAr" dir="rtl" placeholder="ذكر / أنثى" />
+            </div>
+
+            <div class="form-group">
+              <label for="birthDate">Birth Date</label>
+              <input type="date" id="birthDate" />
+            </div>
+
+            <div class="form-group">
+              <label for="reference">Reference No</label>
+              <input type="text" id="reference" class="mono" placeholder="e.g. 392226059" />
+            </div>
+
+            <div class="form-group">
+              <label for="issueDate">Issue Date *</label>
+              <input type="date" id="issueDate" required />
+            </div>
+
+            <div class="form-group">
+              <label for="validUntil">Expiry / Valid Until</label>
+              <input type="date" id="validUntil" />
+            </div>
+
+            <div class="form-group full">
+              <label for="sponsor">Sponsor / Employer (English or Arabic)</label>
+              <input type="text" id="sponsor" placeholder="Company or Sponsor Name" />
+            </div>
+
+            <div class="form-group">
+              <label for="visaType">Visa / Employment Type</label>
+              <input type="text" id="visaType" placeholder="e.g. Private Sector Work Visa" />
+            </div>
+
+            <div class="form-group">
+              <label for="visaTypeAr">Visa Type (Arabic)</label>
+              <input type="text" id="visaTypeAr" dir="rtl" placeholder="سمة دخول عمل أهلي" />
+            </div>
+
+            <div class="form-group">
+              <label for="visaNumber">Visa Number (if different)</label>
+              <input type="text" id="visaNumber" class="mono" placeholder="e.g. 290641606" />
+            </div>
+
+            <div class="form-group">
+              <label for="periodOfStay">Period Of Stay</label>
+              <input type="text" id="periodOfStay" placeholder="e.g. 0" />
+            </div>
+
+            <div class="form-group full">
+              <label for="visaIssue">Visa Issue Authority (English or Arabic)</label>
+              <input type="text" id="visaIssue" placeholder="e.g. إدارة عمل محافظة العاصمة" />
+            </div>
+
+            <div class="form-group">
+              <label for="passportNumber">Passport Number</label>
+              <input type="text" id="passportNumber" class="mono" placeholder="e.g. DD962069" />
+            </div>
+
+            <div class="form-group">
+              <label for="passportType">Passport Type</label>
+              <input type="text" id="passportType" placeholder="e.g. Normal" />
+            </div>
+
+            <div class="form-group">
+              <label for="passportTypeAr">Passport Type (Arabic)</label>
+              <input type="text" id="passportTypeAr" dir="rtl" placeholder="عادي" />
+            </div>
+
+            <div class="form-group">
+              <label for="expiryDateResident">Expiry Date Resident</label>
+              <input type="date" id="expiryDateResident" />
+            </div>
+
+            <div class="form-group">
+              <label for="passportIssueDate">Passport Issue Date</label>
+              <input type="date" id="passportIssueDate" />
+            </div>
+
+            <div class="form-group">
+              <label for="passportExpiryDate">Passport Expiry Date</label>
+              <input type="date" id="passportExpiryDate" />
+            </div>
+
+            <div class="form-group full">
+              <label for="embassyStatus">Embassy / HR Approval Status</label>
+              <input type="text" id="embassyStatus" placeholder="e.g. Approved by the Embassy" />
+            </div>
+
+            <div class="form-group">
+              <label for="department">Department (Optional)</label>
+              <input type="text" id="department" placeholder="e.g. Operations" />
+            </div>
+
+            <div class="form-group">
+              <label for="remarks">Remarks (Optional)</label>
+              <input type="text" id="remarks" placeholder="Notes" />
+            </div>
+
+            <div class="form-group full">
+              <div style="display: flex; align-items: center; justify-content: space-between;">
+                <label>Extra Custom Fields (Optional)</label>
+                <button type="button" id="addExtraFieldBtn" class="btn btn-secondary btn-sm">+ Add Field</button>
+              </div>
+              <div id="extraFieldsList" style="display: flex; flex-direction: column; gap: 8px; margin-top: 6px;"></div>
+            </div>
+
+            <div class="form-group full">
+              <label for="docFileInput">Upload Document File (PDF / Image — Scan page se Download hoga)</label>
+              <div style="display: flex; flex-direction: column; gap: 6px; background: var(--surface-subtle); padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;">
+                <input type="file" id="docFileInput" accept="application/pdf,image/*" style="padding: 6px; font-size: 12.5px;" />
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                  <span id="docFileStatus" style="font-size: 12px; color: var(--text-muted);">No file attached</span>
+                  <button type="button" id="removeDocFileBtn" class="btn btn-danger btn-sm" style="display:none; padding: 3px 8px; font-size: 11px;">Remove File</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group full" style="margin-top: 4px;">
+              <button type="submit" id="saveDocBtn" class="btn btn-primary" style="width: 100%;">
+                Save Document & Generate QR
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Right: Document List -->
+      <section class="card">
+        <div class="card-header">
+          <div class="table-toolbar" style="width: 100%;">
+            <h2 style="font-size: 17px;">Issued Documents</h2>
+            <div class="search-box" style="max-width: 280px;">
+              <input type="search" id="searchInput" placeholder="Search ID, name, or role..." />
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Document ID</th>
+                <th>Candidate & Role</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="docTableBody">
+              <tr>
+                <td colspan="5" style="text-align:center; color: var(--text-muted); padding: 32px;">
+                  Loading documents...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- QR Modal -->
+  <div id="qrModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="card-header">
+        <div>
+          <h3 style="font-size: 17px;">Document QR Code</h3>
+          <p id="qrModalSub" class="mono" style="font-size: 12px; color: var(--text-muted);"></p>
+        </div>
+        <button id="closeQrModal" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <div class="card-body">
+        <div class="qr-preview-box">
+          <img id="qrModalImg" src="" alt="Document QR Code" />
+          <div style="font-size: 13px; color: var(--text-secondary);">
+            Is QR code ko apne Offer Letter, Visa, ya ID Card par lagayein. Scan karne par yeh URL khulega:
+          </div>
+          <div id="qrModalUrl" class="mono" style="font-size: 11px; color: var(--primary); word-break: break-all;"></div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px;">
+          <a id="downloadQrBtn" href="#" download class="btn btn-primary">Download QR PNG</a>
+          <button id="downloadBadgeBtn" type="button" class="btn btn-secondary">Download QR + ID</button>
+          <button id="copyVerifyLinkBtn" type="button" class="btn btn-secondary">Copy Verify Link</button>
+          <a id="openVerifyPageBtn" href="#" target="_blank" class="btn btn-verified">Preview Scan Page</a>
+          <button id="generatePdfFromModalBtn" type="button" class="btn btn-primary" style="grid-column: 1 / -1;">Generate & Download Filled PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Company Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal" style="max-width: 500px; max-height: 90vh; overflow-y: auto;">
+      <div class="card-header">
+        <h3 style="font-size: 17px;">Customize Logo & Portal</h3>
+        <button id="closeSettingsModal" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <div class="card-body">
+        <form id="settingsForm" class="form-grid" style="grid-template-columns: 1fr;">
+          <div class="form-group">
+            <label>Company / Organization Logo</label>
+            <div style="display: flex; align-items: center; gap: 14px; background: var(--surface-subtle); padding: 12px; border: 1px solid var(--border); border-radius: 10px;">
+              <div id="logoPreviewBox" style="width: 56px; height: 56px; border-radius: 10px; background: #ffffff; border: 1px solid var(--border); display: grid; place-items: center; overflow: hidden; flex-shrink: 0;">
+                <span style="font-size: 11px; color: var(--text-muted);">No Logo</span>
+              </div>
+              <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+                <input type="file" id="logoFileInput" accept="image/*" style="padding: 6px; font-size: 12px;" />
+                <div style="display: flex; gap: 8px;">
+                  <button type="button" id="removeLogoBtn" class="btn btn-danger btn-sm">Remove Logo</button>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="settingLogoData" />
+          </div>
+
+          <div class="form-group">
+            <label for="settingCompanyName">Organization / Company Name</label>
+            <input type="text" id="settingCompanyName" required />
+          </div>
+          <div class="form-group">
+            <label for="settingTagline">Subtitle / Country</label>
+            <input type="text" id="settingTagline" />
+          </div>
+          <div class="form-group">
+            <label for="settingAuthorityText">Official Authority Statement</label>
+            <input type="text" id="settingAuthorityText" />
+          </div>
+          <div class="form-group">
+            <label for="settingPageTitle">Verification Page Title</label>
+            <input type="text" id="settingPageTitle" placeholder="Verification Details" />
+          </div>
+          <div class="form-group">
+            <label for="settingDownloadText">Download Button Text</label>
+            <input type="text" id="settingDownloadText" placeholder="Download" />
+          </div>
+          <div class="form-group">
+            <label for="settingSignatory">Authorized Signatory / Department</label>
+            <input type="text" id="settingSignatory" />
+          </div>
+          <div class="form-group">
+            <label for="settingBaseUrl">Public Website URL (Optional, for QR links)</label>
+            <input type="url" id="settingBaseUrl" placeholder="https://verify.yourcompany.com" />
+          </div>
+          <button type="submit" class="btn btn-primary">Save Portal Settings</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated Custom QR Design Modal -->
+  <div id="qrDesignModal" class="modal-backdrop">
+    <div class="modal" style="max-width: 640px; max-height: 92vh; overflow-y: auto;">
+      <div class="card-header">
+        <div>
+          <h3 style="font-size: 17px;">Custom QR Code Design</h3>
+          <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+            Apna QR center logo/design upload karein, zoom &amp; position set karke fit karein.
+          </p>
+        </div>
+        <button id="closeQrDesignModal" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <div class="card-body">
+        <div style="display: grid; grid-template-columns: 230px 1fr; gap: 18px; align-items: start;">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 12px;">
+            <img id="qrDesignPreviewImg" src="" alt="QR Preview" style="width: 204px; height: 204px; border-radius: 10px; background: #ffffff; border: 1px solid var(--border); padding: 4px; object-fit: contain;" />
+            <span style="font-size: 11px; color: var(--text-muted);">Live QR Preview</span>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="form-group">
+              <label for="qrCenterFileInput">Upload Center Icon / Design (PNG/JPG)</label>
+              <input type="file" id="qrCenterFileInput" accept="image/*" style="padding: 6px; font-size: 12px;" />
+            </div>
+
+            <div class="form-group">
+              <label>Quick Color Presets</label>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-secondary btn-sm qr-preset" data-dark="#0f172a" data-light="#ffffff">Classic</button>
+                <button type="button" class="btn btn-secondary btn-sm qr-preset" data-dark="#103c91" data-light="#ffffff">Royal Blue</button>
+                <button type="button" class="btn btn-secondary btn-sm qr-preset" data-dark="#047857" data-light="#ffffff">Emerald</button>
+                <button type="button" class="btn btn-secondary btn-sm qr-preset" data-dark="#7c2d12" data-light="#ffffff">Maroon</button>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+              <div class="form-group">
+                <label for="qrDarkColor">QR Color</label>
+                <input type="color" id="qrDarkColor" value="#0f172a" style="height: 36px; padding: 2px;" />
+              </div>
+              <div class="form-group">
+                <label for="qrLightColor">Background</label>
+                <input type="color" id="qrLightColor" value="#ffffff" style="height: 36px; padding: 2px;" />
+              </div>
+              <div class="form-group">
+                <label for="qrCenterFit">Fit Mode</label>
+                <select id="qrCenterFit" style="height: 36px; padding: 4px 6px; font-size: 12px;">
+                  <option value="contain">Fit (Full)</option>
+                  <option value="cover">Fill (Crop)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="qrCenterSize">Center Window Size: <strong id="qrCenterSizeLabel">26%</strong></label>
+              <input type="range" id="qrCenterSize" min="10" max="100" value="26" />
+            </div>
+
+            <div class="form-group">
+              <label for="qrCenterZoom">Image Zoom (Fit karne ke liye): <strong id="qrCenterZoomLabel">100%</strong></label>
+              <input type="range" id="qrCenterZoom" min="100" max="250" step="5" value="100" />
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <div class="form-group">
+                <label for="qrCenterOffsetX">Move Left / Right: <strong id="qrCenterOffsetXLabel">0%</strong></label>
+                <input type="range" id="qrCenterOffsetX" min="-35" max="35" value="0" />
+              </div>
+              <div class="form-group">
+                <label for="qrCenterOffsetY">Move Up / Down: <strong id="qrCenterOffsetYLabel">0%</strong></label>
+                <input type="range" id="qrCenterOffsetY" min="-35" max="35" value="0" />
+              </div>
+            </div>
+
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer;">
+              <input type="checkbox" id="qrWhiteBacking" checked style="width: auto;" />
+              Clean backing pad behind center icon
+            </label>
+
+            <input type="hidden" id="settingQrCenterData" />
+
+            <div style="display: flex; gap: 8px; margin-top: 4px;">
+              <button type="button" id="removeQrCenterBtn" class="btn btn-danger btn-sm">Reset Default</button>
+              <button type="button" id="saveQrDesignBtn" class="btn btn-primary" style="flex: 1;">Save QR Design</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PDF Template & Generator Modal -->
+  <div id="templateModal" class="modal-backdrop">
+    <div class="modal" style="max-width: 980px; max-height: 92vh; overflow-y: auto;">
+      <div class="card-header">
+        <div>
+          <h3 style="font-size: 17px;">PDF Template & Dynamic QR Generator</h3>
+          <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+            Apna koi bhi PDF upload karein, fields & QR code ki jagah click karke set karein, aur har document ke liye auto-filled PDF generate karein.
+          </p>
+        </div>
+        <button id="closeTemplateModal" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <div class="card-body">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--surface-subtle); padding: 14px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 16px;">
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <input type="file" id="templatePdfInput" accept="application/pdf" style="width: auto; padding: 6px; font-size: 13px;" />
+            <span id="templateFileStatus" style="font-size: 13px; color: var(--text-secondary);">No PDF uploaded</span>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" id="scanTemplateBtn" class="btn btn-secondary btn-sm">Scan PDF Fields</button>
+            <button type="button" id="deleteTemplateBtn" class="btn btn-danger btn-sm" style="display:none;">Delete PDF</button>
+            <button type="button" id="saveTemplateBtn" class="btn btn-primary btn-sm">Save Template Layout</button>
+          </div>
+        </div>
+
+        <div id="acroFieldsBanner" style="display:none; background: var(--verified-bg); border: 1px solid var(--verified-border); color: var(--verified); padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px;"></div>
+
+        <div style="display: grid; grid-template-columns: 310px 1fr; gap: 18px; align-items: start;">
+          <!-- Controls -->
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div class="form-group">
+              <label>Click Mode (PDF par kahan lagana hai)</label>
+              <select id="placerMode">
+                <option value="field">Place Text Field</option>
+                <option value="qr">Place QR Code Box</option>
+              </select>
+            </div>
+
+            <div id="fieldControls" style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 10px;">
+              <div class="form-group">
+                <label for="placerFieldKey">Kaunsi Detail Fill Karni Hai?</label>
+                <select id="placerFieldKey">
+                  <option value="candidateName">Candidate Name</option>
+                  <option value="id">Document / Visa ID</option>
+                  <option value="designation">Occupation / Designation</option>
+                  <option value="type">Document Type</option>
+                  <option value="issueDate">Issue Date</option>
+                  <option value="validUntil">Expiry / Valid Until</option>
+                  <option value="nationality">Nationality</option>
+                  <option value="passportNumber">Passport Number</option>
+                  <option value="reference">Reference No</option>
+                  <option value="birthDate">Birth Date</option>
+                  <option value="gender">Gender</option>
+                  <option value="sponsor">Sponsor / Company</option>
+                  <option value="department">Department</option>
+                  <option value="remarks">Remarks</option>
+                </select>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <div class="form-group">
+                  <label for="placerFontSize">Font Size</label>
+                  <input type="number" id="placerFontSize" value="12" min="6" max="48" />
+                </div>
+                <div class="form-group">
+                  <label for="placerColor">Text Color</label>
+                  <input type="color" id="placerColor" value="#0f172a" style="height: 38px; padding: 3px;" />
+                </div>
+              </div>
+              <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
+                <input type="checkbox" id="placerMaskBg" style="width: auto;" />
+                White background box (purana text chhupane ke liye)
+              </label>
+              <div style="font-size: 12px; color: var(--text-muted);">
+                Right side mein PDF ke upar jahan click karenge wahan yeh field set ho jayegi.
+              </div>
+            </div>
+
+            <div id="qrControls" style="display: none; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 10px;">
+              <div class="form-group">
+                <label for="qrSizeSlider">QR Code Size (% of page width)</label>
+                <input type="range" id="qrSizeSlider" min="6" max="30" value="14" />
+              </div>
+              <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
+                <input type="checkbox" id="qrEnabledCheck" checked style="width: auto;" />
+                Stamp Dynamic QR Code on PDF
+              </label>
+              <div style="font-size: 12px; color: var(--text-muted);">
+                PDF par jahan click karenge wahan QR code box move ho jayega.
+              </div>
+            </div>
+
+            <div style="border: 1px solid var(--border); border-radius: 10px; padding: 12px;">
+              <div style="font-size: 13px; font-weight: 600; margin-bottom: 8px;">Placed Fields on PDF</div>
+              <div id="placedFieldsList" style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text-secondary);">
+                Abhi koi field place nahi ki gayi hai.
+              </div>
+            </div>
+          </div>
+
+          <!-- PDF Canvas Preview -->
+          <div style="background: #cbd5e1; border-radius: 10px; padding: 14px; overflow: auto; max-height: 68vh; display: flex; justify-content: center; align-items: flex-start;">
+            <div id="pdfPreviewStage" style="position: relative; display: inline-block; cursor: crosshair; box-shadow: 0 6px 20px rgba(0,0,0,0.18); background: #ffffff;">
+              <canvas id="pdfPreviewCanvas" style="display: block; max-width: 100%;"></canvas>
+              <div id="pdfOverlayLayer" style="position: absolute; inset: 0; pointer-events: none;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/admin.js"></script>
+</body>
+</html>
