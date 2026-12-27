@@ -539,6 +539,59 @@ app.get('/api/public/info', async (req, res) => {
   }
 });
 
+function removeOuterBackground(img, tolerance = 52) {
+  const { width, height, data } = img.bitmap;
+  if (!width || !height) return;
+
+  const corners = [
+    0,
+    (width - 1) * 4,
+    (height - 1) * width * 4,
+    (height * width - 1) * 4
+  ];
+
+  // Pick an opaque corner pixel as the background reference color
+  let refIdx = -1;
+  for (const cIdx of corners) {
+    if (data[cIdx + 3] > 200) {
+      refIdx = cIdx;
+      break;
+    }
+  }
+  if (refIdx === -1) return; // Corners already transparent
+
+  const refR = data[refIdx];
+  const refG = data[refIdx + 1];
+  const refB = data[refIdx + 2];
+
+  const visited = new Uint8Array(width * height);
+  const stack = [
+    0,
+    width - 1,
+    (height - 1) * width,
+    height * width - 1
+  ];
+
+  while (stack.length > 0) {
+    const pos = stack.pop();
+    if (pos < 0 || pos >= width * height || visited[pos]) continue;
+    visited[pos] = 1;
+    const idx = pos * 4;
+    if (data[idx + 3] === 0) continue;
+
+    const dist = Math.hypot(data[idx] - refR, data[idx + 1] - refG, data[idx + 2] - refB);
+    if (dist <= tolerance) {
+      data[idx + 3] = 0;
+      const x = pos % width;
+      const y = (pos - x) / width;
+      if (x > 0) stack.push(pos - 1);
+      if (x < width - 1) stack.push(pos + 1);
+      if (y > 0) stack.push(pos - width);
+      if (y < height - 1) stack.push(pos + width);
+    }
+  }
+}
+
 async function generateStyledQrBuffer(verifyUrl, qrDesign = {}) {
   const darkColor = /^#[0-9a-f]{6}$/i.test(qrDesign.darkColor || '') ? qrDesign.darkColor : '#0f172a';
   const lightColor = /^#[0-9a-f]{6}$/i.test(qrDesign.lightColor || '') ? qrDesign.lightColor : '#ffffff';
@@ -578,6 +631,10 @@ async function generateStyledQrBuffer(verifyUrl, qrDesign = {}) {
       logoImg.crop({ x: cropX, y: cropY, w: cropW, h: cropH });
     }
 
+    if (qrDesign.removeBg !== false) {
+      removeOuterBackground(logoImg);
+    }
+
     if (qrDesign.centerFit === 'cover') {
       logoImg.cover({ w: targetSize, h: targetSize });
     } else {
@@ -588,7 +645,7 @@ async function generateStyledQrBuffer(verifyUrl, qrDesign = {}) {
     const cx = Math.round((qrImg.bitmap.width - logoImg.bitmap.width) / 2);
     const cy = Math.round((qrImg.bitmap.height - logoImg.bitmap.height) / 2);
 
-    if (qrDesign.whiteBacking !== false) {
+    if (qrDesign.whiteBacking === true) {
       const pad = 10;
       const bgHex = lightColor.replace('#', '');
       const bgInt = parseInt(bgHex + 'ff', 16) >>> 0;
@@ -903,7 +960,8 @@ app.put('/api/admin/settings', requireAdmin, async (req, res) => {
             centerOffsetX: Number(body.qrDesign?.centerOffsetX) || 0,
             centerOffsetY: Number(body.qrDesign?.centerOffsetY) || 0,
             centerFit: body.qrDesign?.centerFit === 'cover' ? 'cover' : 'contain',
-            whiteBacking: body.qrDesign?.whiteBacking !== false
+            removeBg: body.qrDesign?.removeBg !== false,
+            whiteBacking: body.qrDesign?.whiteBacking === true
           }
         : store.settings.qrDesign || {
             darkColor: '#0f172a',
@@ -914,7 +972,8 @@ app.put('/api/admin/settings', requireAdmin, async (req, res) => {
             centerOffsetX: 0,
             centerOffsetY: 0,
             centerFit: 'contain',
-            whiteBacking: true
+            removeBg: true,
+            whiteBacking: false
           }
   };
   await saveSettingsAndTemplate(store);

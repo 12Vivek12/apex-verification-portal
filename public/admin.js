@@ -658,6 +658,7 @@ function getQrDesignFromInputs() {
     centerOffsetX: Number(f('qrCenterOffsetX').value) || 0,
     centerOffsetY: Number(f('qrCenterOffsetY').value) || 0,
     centerFit: f('qrCenterFit').value || 'contain',
+    removeBg: f('qrRemoveBg').checked,
     whiteBacking: f('qrWhiteBacking').checked
   };
 }
@@ -764,11 +765,12 @@ f('removeQrCenterBtn').addEventListener('click', () => {
   f('qrCenterOffsetY').value = '0';
   f('qrCenterOffsetYLabel').textContent = '0%';
   f('qrCenterFit').value = 'contain';
-  f('qrWhiteBacking').checked = true;
+  f('qrRemoveBg').checked = true;
+  f('qrWhiteBacking').checked = false;
   refreshQrDesignPreview();
 });
 
-['qrDarkColor', 'qrLightColor', 'qrWhiteBacking', 'qrCenterFit'].forEach((id) => {
+['qrDarkColor', 'qrLightColor', 'qrRemoveBg', 'qrWhiteBacking', 'qrCenterFit'].forEach((id) => {
   f(id).addEventListener('input', refreshQrDesignPreview);
   f(id).addEventListener('change', refreshQrDesignPreview);
 });
@@ -811,7 +813,8 @@ function openQrDesignModal() {
   f('qrCenterOffsetY').value = String(qd.centerOffsetY || 0);
   f('qrCenterOffsetYLabel').textContent = (qd.centerOffsetY || 0) + '%';
   f('qrCenterFit').value = qd.centerFit || 'contain';
-  f('qrWhiteBacking').checked = qd.whiteBacking !== false;
+  f('qrRemoveBg').checked = qd.removeBg !== false;
+  f('qrWhiteBacking').checked = qd.whiteBacking === true;
   refreshQrDesignPreview();
   qrDesignModal.classList.add('open');
 }
