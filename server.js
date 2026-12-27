@@ -562,7 +562,7 @@ async function generateStyledQrBuffer(verifyUrl, qrDesign = {}) {
     const logoBuf = Buffer.from(match[1], 'base64');
     const logoImg = await Jimp.read(logoBuf);
 
-    const pct = Math.max(10, Math.min(100, Number(qrDesign.centerSizePct) || 26)) / 100;
+    const pct = Math.max(10, Math.min(32, Number(qrDesign.centerSizePct) || 26)) / 100;
     const targetSize = Math.round(512 * pct);
 
     const zoomFactor = Math.max(1, Math.min(3, (Number(qrDesign.centerZoom) || 100) / 100));
@@ -898,7 +898,7 @@ app.put('/api/admin/settings', requireAdmin, async (req, res) => {
             darkColor: s(body.qrDesign?.darkColor) || '#0f172a',
             lightColor: s(body.qrDesign?.lightColor) || '#ffffff',
             centerImage: String(body.qrDesign?.centerImage || '').trim(),
-            centerSizePct: Number(body.qrDesign?.centerSizePct) || 26,
+            centerSizePct: Math.max(10, Math.min(32, Number(body.qrDesign?.centerSizePct) || 26)),
             centerZoom: Number(body.qrDesign?.centerZoom) || 100,
             centerOffsetX: Number(body.qrDesign?.centerOffsetX) || 0,
             centerOffsetY: Number(body.qrDesign?.centerOffsetY) || 0,

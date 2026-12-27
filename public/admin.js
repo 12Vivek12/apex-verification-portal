@@ -663,6 +663,39 @@ function getQrDesignFromInputs() {
 }
 
 let qrPreviewTimer = null;
+function verifyQrPreviewScannable(imgEl) {
+  const statusEl = f('qrScanStatus');
+  if (!statusEl) return;
+  if (!window.jsQR) {
+    statusEl.textContent = 'Ready (Safe scan size)';
+    statusEl.style.color = 'var(--verified)';
+    return;
+  }
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = imgEl.naturalWidth || 512;
+    canvas.height = imgEl.naturalHeight || 512;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(imgEl, 0, 0, canvas.width, canvas.height);
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const code = window.jsQR(imgData.data, canvas.width, canvas.height);
+    if (code && code.data) {
+      statusEl.textContent = '✅ Scannable Link Active';
+      statusEl.title = code.data;
+      statusEl.style.background = 'var(--verified-bg)';
+      statusEl.style.color = 'var(--verified)';
+      statusEl.style.borderColor = 'var(--verified-border)';
+    } else {
+      statusEl.textContent = '❌ Scan nahi ho rha — Size kam karein';
+      statusEl.style.background = 'var(--danger-bg)';
+      statusEl.style.color = 'var(--danger)';
+      statusEl.style.borderColor = 'var(--danger-border)';
+    }
+  } catch {
+    statusEl.textContent = 'Preview loaded';
+  }
+}
+
 async function refreshQrDesignPreview() {
   clearTimeout(qrPreviewTimer);
   qrPreviewTimer = setTimeout(async () => {
@@ -677,8 +710,10 @@ async function refreshQrDesignPreview() {
       const prevUrl = f('qrDesignPreviewImg').dataset.blobUrl;
       if (prevUrl) URL.revokeObjectURL(prevUrl);
       const url = URL.createObjectURL(blob);
-      f('qrDesignPreviewImg').src = url;
-      f('qrDesignPreviewImg').dataset.blobUrl = url;
+      const imgEl = f('qrDesignPreviewImg');
+      imgEl.onload = () => verifyQrPreviewScannable(imgEl);
+      imgEl.src = url;
+      imgEl.dataset.blobUrl = url;
     } catch {
       // Ignore
     }
@@ -688,15 +723,29 @@ async function refreshQrDesignPreview() {
 f('qrCenterFileInput').addEventListener('change', (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
-  if (file.size > 3 * 1024 * 1024) {
-    showToast('QR design image 3MB se chhoti honi chahiye.');
+  if (file.size > 5 * 1024 * 1024) {
+    showToast('QR design image 5MB se chhoti honi chahiye.');
     e.target.value = '';
     return;
   }
   const reader = new FileReader();
   reader.onload = () => {
-    f('settingQrCenterData').value = reader.result;
-    refreshQrDesignPreview();
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 320;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * scale));
+      c.height = Math.max(1, Math.round(img.height * scale));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      f('settingQrCenterData').value = c.toDataURL('image/png');
+      refreshQrDesignPreview();
+    };
+    img.onerror = () => {
+      f('settingQrCenterData').value = reader.result;
+      refreshQrDesignPreview();
+    };
+    img.src = reader.result;
   };
   reader.readAsDataURL(file);
 });
@@ -752,8 +801,9 @@ function openQrDesignModal() {
   f('settingQrCenterData').value = qd.centerImage || '';
   f('qrDarkColor').value = qd.darkColor || '#0f172a';
   f('qrLightColor').value = qd.lightColor || '#ffffff';
-  f('qrCenterSize').value = String(qd.centerSizePct || 26);
-  f('qrCenterSizeLabel').textContent = (qd.centerSizePct || 26) + '%';
+  const clampedSize = Math.max(10, Math.min(32, Number(qd.centerSizePct) || 26));
+  f('qrCenterSize').value = String(clampedSize);
+  f('qrCenterSizeLabel').textContent = clampedSize + '%';
   f('qrCenterZoom').value = String(qd.centerZoom || 100);
   f('qrCenterZoomLabel').textContent = (qd.centerZoom || 100) + '%';
   f('qrCenterOffsetX').value = String(qd.centerOffsetX || 0);
