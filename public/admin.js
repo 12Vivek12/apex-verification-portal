@@ -364,7 +364,7 @@ function resetForm() {
   f('docId').disabled = false;
   f('docType').value = 'Offer Letter';
   f('docTypeAr').value = 'خطاب عرض عمل';
-  ['docTypeAr', 'candidateNameAr', 'designationAr', 'nationalityAr', 'genderAr', 'visaTypeAr', 'passportTypeAr'].forEach((id) => {
+  ['docTypeAr', 'candidateNameAr', 'designationAr', 'nationalityAr', 'genderAr', 'visaTypeAr', 'passportTypeAr', 'embassyStatusAr'].forEach((id) => {
     if (f(id)) f(id).dataset.manual = '0';
   });
   f('documentVersion').value = '2.0';
@@ -407,6 +407,7 @@ const FIELD_IDS = [
   'passportIssueDate',
   'passportExpiryDate',
   'embassyStatus',
+  'embassyStatusAr',
   'department',
   'remarks'
 ];
@@ -441,6 +442,7 @@ const KEY_MAP = {
   passportIssueDate: 'passportIssueDate',
   passportExpiryDate: 'passportExpiryDate',
   embassyStatus: 'embassyStatus',
+  embassyStatusAr: 'embassyStatusAr',
   department: 'department',
   remarks: 'remarks'
 };
@@ -1318,7 +1320,8 @@ const AUTO_TRANSLATE_PAIRS = [
   ['nationality', 'nationalityAr'],
   ['gender', 'genderAr'],
   ['visaType', 'visaTypeAr'],
-  ['passportType', 'passportTypeAr']
+  ['passportType', 'passportTypeAr'],
+  ['embassyStatus', 'embassyStatusAr']
 ];
 
 const translateTimers = {};

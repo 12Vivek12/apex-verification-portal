@@ -789,6 +789,7 @@ app.post('/api/admin/documents', requireAdmin, async (req, res) => {
     designation: s(body.designation),
     designationAr: s(body.designationAr),
     embassyStatus: s(body.embassyStatus),
+    embassyStatusAr: s(body.embassyStatusAr),
     department: s(body.department),
     remarks: s(body.remarks),
     extraFields: sanitizeExtraFields(body.extraFields),
@@ -872,6 +873,8 @@ app.put('/api/admin/documents/:id', requireAdmin, async (req, res) => {
       body.designationAr !== undefined ? s(body.designationAr) : existing.designationAr,
     embassyStatus:
       body.embassyStatus !== undefined ? s(body.embassyStatus) : existing.embassyStatus,
+    embassyStatusAr:
+      body.embassyStatusAr !== undefined ? s(body.embassyStatusAr) : existing.embassyStatusAr,
     department: body.department !== undefined ? s(body.department) : existing.department,
     remarks: body.remarks !== undefined ? s(body.remarks) : existing.remarks,
     extraFields:
@@ -1006,7 +1009,9 @@ const EN_AR_GLOSSARY = {
   'philippines': 'الفلبين',
   'egypt': 'مصر',
   'private sector work visa': 'سمة دخول عمل أهلي',
-  'full-time employment': 'توظيف بدوام كامل'
+  'full-time employment': 'توظيف بدوام كامل',
+  'approved by the embassy': 'معتمد من السفارة',
+  'verified by hr department': 'تم التحقق من قسم الموارد البشرية'
 };
 
 async function translateEnToAr(text) {
